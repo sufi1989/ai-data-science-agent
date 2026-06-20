@@ -1,67 +1,62 @@
-from langgraph.graph import StateGraph, END
-from src.graph import planner_node, coder_node, reviewer_node
-from src.executor import executor_node
-from src.state import State
 import pandas as pd
+from src.graph import app
+from src.storage import save_run
 
 
 # -------------------
-# GRAPH
+# INTERACTIVE LOOP
 # -------------------
-workflow = StateGraph(State)
+while True:
 
-workflow.add_node("planner", planner_node)
-workflow.add_node("coder", coder_node)
-workflow.add_node("executor", executor_node)
-workflow.add_node("reviewer", reviewer_node)
+    user_request = input("\nEnter your request (or type 'exit'): ")
 
-workflow.set_entry_point("planner")
+    if user_request.lower() == "exit":
+        break
 
-workflow.add_edge("planner", "coder")
-workflow.add_edge("coder", "executor")
-workflow.add_edge("executor", "reviewer")
+    file_path = input("Enter CSV path (or press Enter for none): ").strip()
 
+    df = None
+    if file_path:
+        try:
+            df = pd.read_csv(file_path)
+            print(f"Loaded dataset: {df.shape}")
+        except Exception as e:
+            print("Failed to load CSV:", e)
+            continue
 
-# -------------------
-# ROUTING LOGIC
-# -------------------
-def route_after_review(state):
-    if state.get("approved"):
-        return END
+    # -------------------
+    # SAFETY CHECK
+    # -------------------
+    if df is None:
+        print("\n No dataset provided. Profiler + SQL mode will be skipped.")
+        print("Proceeding with pure text reasoning only.\n")
 
-    if state.get("attempts", 0) >= 3:
-        return END
+    # -------------------
+    # INITIAL STATE
+    # -------------------
+    initial_state = {
+        "user_request": user_request,
+        "df": df,
+        "attempts": 0
+    }
 
-    return "coder"
+    # -------------------
+    # RUN GRAPH
+    # -------------------
+    result = app.invoke(initial_state)
 
+    # -------------------
+    # SAVE OUTPUTS
+    # -------------------
+    path = save_run(result)
 
-workflow.add_conditional_edges(
-    "reviewer",
-    route_after_review
-)
+    print("\n==================== RESULT ====================")
+    print(result.get("review", "No review"))
 
-app = workflow.compile()
+    print("\n==================== MODE ====================")
+    print(result.get("mode", "unknown"))
 
+    print("\n==================== REPORT ====================")
+    print(result.get("report", "No report generated"))
 
-# -------------------
-# LOAD DATA
-# -------------------
-df = pd.read_csv(r"D:\AI_DataScientist\data\ai4i2020.csv")
-
-
-# -------------------
-# INITIAL STATE
-# -------------------
-initial_state = {
-    "user_request": "Perform exploratory data analysis on the dataset and identify key insights, correlations, and anomalies.",
-    "df": df,
-    "attempts": 0
-}
-
-
-# -------------------
-# RUN
-# -------------------
-result = app.invoke(initial_state)
-
-print(result)
+    print("\nSaved to:", path)

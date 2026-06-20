@@ -1,3 +1,17 @@
+# environment
 env/
+venv/
+
+# data
 data/
+
+# runtime artifacts
+runs/
 temp_script.py
+
+# python cache
+__pycache__/
+*.pyc
+
+# notebooks
+*.ipynb_checkpoints/
