@@ -1,155 +1,180 @@
-import subprocess
-import tempfile
 import os
-import sys
-import sqlite3
-import pandas as pd
+import uuid
+import builtins
+import io  # ADDED
+import sys  # ADDED
+import matplotlib.pyplot as plt
 from src.llm import call_ollama
-
 
 EXECUTOR_MODEL = "rafw007/qwen35-claude-coder:9b"
 
 
-# -----------------------------
-# Detect execution mode
-# -----------------------------
-def detect_mode(code: str):
-    sql_keywords = [
-        "SELECT", "FROM", "WHERE", "JOIN",
-        "GROUP BY", "ORDER BY", "HAVING",
-        "INSERT", "UPDATE", "DELETE"
-    ]
+# =========================================================
+# SAFE BUILTINS (FIXED - NO BREAKAGE MODE)
+# =========================================================
+# Start from full Python builtins (IMPORTANT FIX)
+SAFE_BUILTINS = dict(vars(builtins))
 
-    upper_code = code.upper()
-    return "sql" if any(k in upper_code for k in sql_keywords) else "python"
-
-
-# -----------------------------
-# Run Python safely
-# -----------------------------
-def run_python(code: str):
-    try:
-        with tempfile.NamedTemporaryFile(
-            delete=False,
-            suffix=".py",
-            mode="w",
-            encoding="utf-8"
-        ) as f:
-            f.write(code)
-            temp_path = f.name
-
-        result = subprocess.run(
-            [sys.executable, temp_path],
-            capture_output=True,
-            text=True,
-            timeout=120
-        )
-
-        os.remove(temp_path)
-
-        if result.returncode == 0:
-            return True, result.stdout
-        else:
-            return False, result.stderr
-
-    except Exception as e:
-        return False, str(e)
+# Optional hardening: remove dangerous operations
+SAFE_BUILTINS.pop("eval", None)
+SAFE_BUILTINS.pop("exec", None)
+SAFE_BUILTINS.pop("open", None)
+SAFE_BUILTINS.pop("input", None)   # optional safety (can remove if needed)
 
 
-# -----------------------------
-# Run SQL safely
-# -----------------------------
-def run_sql(code: str, df: pd.DataFrame):
-    try:
-        conn = sqlite3.connect(":memory:")
-        df.to_sql("data", conn, index=False, if_exists="replace")
+# =========================================================
+# SAVE PLOTS
+# =========================================================
+def save_plots(run_path: str, project_id: str):
+    plots_dir = os.path.join(run_path, "plots")
+    os.makedirs(plots_dir, exist_ok=True)
 
-        result_df = pd.read_sql_query(code, conn)
-        conn.close()
+    plot_metadata = []
 
-        return True, result_df
+    figures = plt.get_fignums()
 
-    except Exception as e:
-        return False, str(e)
+    for i, fig_num in enumerate(figures):
+        fig = plt.figure(fig_num)
+
+        plot_name = f"plot_{i + 1}_{uuid.uuid4().hex[:6]}.png"
+        plot_path = os.path.join(plots_dir, plot_name)
+
+        fig.savefig(plot_path, bbox_inches="tight")
+        plt.close(fig)
+
+        plot_metadata.append({
+            "project_id": project_id,
+            "figure_index": fig_num,
+            "file_name": plot_name,
+            "path": plot_path,
+            "type": "matplotlib_plot"
+        })
+
+    return plot_metadata
 
 
-# -----------------------------
-# Executor Node
-# -----------------------------
+# =========================================================
+# EXECUTOR NODE
+# =========================================================
 def executor_node(state):
     code = state["code"]
     df = state.get("df")
 
-    mode = detect_mode(code)
+    project_id = state.get("project_id", "default")
+    run_path = state.get("run_path")
+
     max_iters = 5
     last_error = None
 
-    for _ in range(max_iters):
+    logs = list(state.get("execution_logs", []))
+    transformations = list(state.get("transformations", []))
 
-        # -------------------------
-        # SQL MODE
-        # -------------------------
-        if mode == "sql":
+    for attempt in range(max_iters):
 
-            if df is None:
-                return {
-                    **state,
-                    "result": "FAILED",
-                    "execution_success": False,
-                    "execution_error": "Missing dataframe for SQL execution",
-                    "execution_result": "No dataframe provided",
-                    "final_code": code,
-                    "mode": "sql"
+        try:
+            # =====================================================
+            # EXECUTION ENVIRONMENT
+            # =====================================================
+            local_vars = {
+                "df": df,
+                "pd": None,
+                "np": None
+            }
+
+            global_vars = {
+                "__builtins__": SAFE_BUILTINS,
+                "plt": plt,
+                "pd": __import__("pandas"),
+                "np": __import__("numpy")
+            }
+
+            # =====================================================
+            # ADDED: STDOUT CAPTURE SETUP
+            # =====================================================
+            buffer = io.StringIO()      # ADDED
+            old_stdout = sys.stdout     # ADDED
+            sys.stdout = buffer         # ADDED
+
+            try:
+                exec(code, global_vars, local_vars)
+
+            finally:
+                # ADDED: restore stdout even if crash happens
+                sys.stdout = old_stdout
+
+            # ADDED: get all printed output
+            output = buffer.getvalue()
+
+            updated_df = local_vars.get("df", df)
+
+
+            # =====================================================
+            # TRACK TRANSFORMATION
+            # =====================================================
+            transformations.append({
+                "step": len(transformations) + 1,
+                "project_id": project_id,
+                "before_shape": getattr(df, "shape", None),
+                "after_shape": getattr(updated_df, "shape", None),
+                "type": "execution_step"
+            })
+
+            df = updated_df
+
+            # =====================================================
+            # SAVE PLOTS
+            # =====================================================
+            plot_metadata = []
+
+            if run_path and state.get("plot_config", {}).get("save", False):
+                plot_metadata = save_plots(run_path, project_id)
+
+            # =====================================================
+            # SUCCESS
+            # =====================================================
+            logs.append({
+                "event": "execution_success",
+                "attempt": attempt + 1,
+                "project_id": project_id
+            })
+
+            return {
+                **state,
+                "result": "SUCCESS",
+                "execution_success": True,
+                "execution_error": "",
+                # CHANGED: now real execution output instead of static text
+                "execution_result": output,  # ADDED/CHANGED
+                "final_code": code,
+                "mode": "python",
+
+                "df": df,
+
+                "execution_logs": logs,
+                "transformations": transformations,
+
+                "artifacts": {
+                    **state.get("artifacts", {}),
+                    "project_id": project_id,
+                    "last_shape": getattr(df, "shape", None),
+                    "plots": plot_metadata
                 }
+            }
 
-            success, output = run_sql(code, df)
+        except Exception as e:
+            last_error = str(e)
 
-            if success:
-                return {
-                    **state,
-                    "result": "SUCCESS",
-                    "execution_success": True,
-                    "execution_error": "",
-                    "execution_result": output.to_string() if isinstance(output, pd.DataFrame) else str(output),
-                    "final_code": code,
-                    "mode": "sql",
-                    "artifacts": {
-                        **state.get("artifacts", {}),
-                        "sql_result_df": output
-                    }
-                }
+            logs.append({
+                "event": "execution_error",
+                "error": last_error,
+                "attempt": attempt + 1,
+                "project_id": project_id
+            })
 
-        # -------------------------
-        # PYTHON MODE
-        # -------------------------
-        else:
+            fix_prompt = f"""
+Fix this Python code.
 
-            success, output = run_python(code)
-
-            if success:
-                return {
-                    **state,
-                    "result": "SUCCESS",
-                    "execution_success": True,
-                    "execution_error": "",
-                    "execution_result": output,
-                    "final_code": code,
-                    "mode": "python",
-                    "artifacts": {
-                        **state.get("artifacts", {}),
-                        "python_output": output
-                    }
-                }
-
-        # -------------------------
-        # ERROR HANDLING
-        # -------------------------
-        last_error = output
-
-        fix_prompt = f"""
-You are a senior data science debugging agent.
-
-MODE: {mode}
+PROJECT: {project_id}
 
 CODE:
 {code}
@@ -158,21 +183,23 @@ ERROR:
 {last_error}
 
 RULES:
-- Fix code only
+- Fix only code
 - No explanation
-- Preserve intent
+- Must run in pandas environment
+- df is main dataframe
 """
 
-        fixed = call_ollama(EXECUTOR_MODEL, fix_prompt)
-
-        code = fixed.replace("```python", "").replace("```", "").strip()
+            fixed = call_ollama(EXECUTOR_MODEL, fix_prompt)
+            code = fixed.replace("```python", "").replace("```", "").strip()
 
     return {
         **state,
         "result": "FAILED",
         "execution_success": False,
-        "execution_error": str(last_error),
-        "execution_result": str(last_error),
+        "execution_error": last_error,
+        "execution_result": last_error,
         "final_code": code,
-        "mode": mode
+        "mode": "python",
+        "execution_logs": logs,
+        "transformations": transformations
     }

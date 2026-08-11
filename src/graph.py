@@ -10,67 +10,67 @@ from src.llm import (
     call_gemma
 )
 
-import re
+
+# =========================================================
+# INIT STATE SAFETY
+# =========================================================
+def init_state(state):
+    state.setdefault("execution_logs", [])
+    state.setdefault("artifacts", {})
+    state.setdefault("attempts", 0)
+    state.setdefault("transformations", [])
+    state.setdefault("step_history", [])
+    state.setdefault("plot_config", {"save": False})
+    return state
 
 
-# -------------------
-# PROFILER NODE
-# -------------------
+# =========================================================
+# STEP LOGGER
+# =========================================================
+def log_step(state, step_name, content):
+    state["step_history"].append({
+        "step": step_name,
+        "content": content
+    })
+    return state
+
+
+# =========================================================
+# PROFILER NODE (FACTUAL ONLY)
+# =========================================================
 def profiler_node(state):
-    df = state.get("df", None)
+    state = init_state(state)
 
-    # -------------------------
-    # CASE 1: NO DATASET
-    # -------------------------
+    df = state.get("df")
+
     if df is None:
+        state = log_step(state, "profiler", "No dataset provided")
         return {
             **state,
-            "profile": {
-                "has_dataset": False,
-                "message": "No dataset provided"
-            },
-            "profile_summary": """
-No dataset was provided.
-
-This is a pure text request, so:
-- No profiling performed
-- No SQL mode available
-- Only Python reasoning / LLM reasoning will be used
-"""
+            "profile": {"has_dataset": False},
+            "profile_summary": "No dataset provided"
         }
 
-    # -------------------------
-    # CASE 2: EMPTY DATASET
-    # -------------------------
     if df.empty:
+        state = log_step(state, "profiler", "Empty dataset")
         return {
             **state,
-            "profile": {
-                "has_dataset": True,
-                "shape": (0, 0),
-                "message": "Empty dataset"
-            },
-            "profile_summary": "Dataset is empty. Cannot perform meaningful analysis."
+            "profile": {"has_dataset": True, "empty": True},
+            "profile_summary": "Dataset is empty"
         }
 
-    # -------------------------
-    # NORMAL PROFILING
-    # -------------------------
     profile = {
-        "has_dataset": True,
         "shape": df.shape,
         "columns": {col: str(dtype) for col, dtype in df.dtypes.items()},
         "missing": df.isnull().sum().to_dict(),
         "numeric_summary": df.select_dtypes(include=["number"]).describe().to_dict()
     }
 
-    summary_prompt = f"""
-Summarize this dataset for a data scientist:
+    profile_summary = call_deepseek(
+        f"Describe variables and basic stats ONLY. No inference.\n{profile}"
+    )
 
-{profile}
-"""
-
-    profile_summary = call_deepseek(summary_prompt)
+    state = log_step(state, "profiler", profile_summary)
 
     return {
         **state,
@@ -79,59 +79,81 @@ Summarize this dataset for a data scientist:
     }
 
 
-# -------------------
-# PLANNER NODE
-# -------------------
+# =========================================================
+# PLANNER NODE (FULLY USER-GUIDED, NO EXPANSION)
+# =========================================================
 def planner_node(state):
+    state = init_state(state)
+
     prompt = f"""
 USER REQUEST:
-{state["user_request"]}
-
-DATASET PROFILE:
-{state.get("profile_summary", "")}
-
-Decide best approach:
-- python
-- sql
-- hybrid
-
-End with:
-MODE: python | sql | hybrid
-"""
-
-    output = call_deepseek(prompt)
-
-    match = re.search(r"mode\s*:\s*(python|sql|hybrid)", output, re.IGNORECASE)
-    mode = match.group(1).lower() if match else "python"
-
-    return {
-        **state,
-        "plan": output,
-        "mode": mode
-    }
-
-
-# -------------------
-# CODER NODE
-# -------------------
-def coder_node(state):
-    prompt = f"""
-USER REQUEST:
-{state["user_request"]}
-
-PLAN:
-{state["plan"]}
+{state.get("user_request")}
 
 DATA PROFILE:
 {state.get("profile_summary", "")}
 
-MODE:
-{state.get("mode")}
+RULES:
+- Do NOT expand scope
+- Do NOT add ML, predictions, or feature engineering
+- Do NOT assume missing steps
+- Only translate request into steps needed to execute it exactly
 
-Write ONLY executable code.
+Return:
+
+PLAN:
+(step-by-step execution of ONLY what user asked)
+
+PLOT_REQUIRED:
+YES or NO
+
+PLOT_SUGGESTION:
+(optional)
+"""
+
+    output = call_deepseek(prompt)
+
+    state = log_step(state, "planner", output)
+
+    plot_required = "PLOT_REQUIRED: YES" in output.upper()
+
+    state["plot_config"] = {"save": plot_required}
+
+    return {
+        **state,
+        "plan": output
+    }
+
+
+# =========================================================
+# CODER NODE (STRICT EXECUTION ONLY)
+# =========================================================
+def coder_node(state):
+    state = init_state(state)
+
+    prompt = f"""
+USER REQUEST:
+{state.get("user_request")}
+
+PLAN:
+{state.get("plan", "")}
+
+DATA:
+df is available pandas dataframe
+
+RULES:
+- Execute ONLY the plan
+- No extra analysis or assumptions
+- Use any standard Python libraries
+- Import only if required
+- All operations must use df
+- Keep code minimal and runnable
+
+Return ONLY Python code.
 """
 
     code = call_qwen_coder(prompt)
+
+    state = log_step(state, "coder", code)
 
     return {
         **state,
@@ -140,25 +162,33 @@ Write ONLY executable code.
     }
 
 
-# -------------------
-# REVIEWER NODE
-# -------------------
+# =========================================================
+# REVIEWER NODE (LIGHTWEIGHT, NO FORMAT ENFORCEMENT)
+# =========================================================
 def reviewer_node(state):
+    state = init_state(state)
+
     prompt = f"""
 USER REQUEST:
-{state["user_request"]}
-
-CODE:
-{state.get("final_code")}
+{state.get("user_request")}
 
 RESULT:
 {state.get("execution_result")}
 
-Return only:
+TASK:
+Check if the result matches the user request.
+
+RULES:
+- Only check if result matches user request intent
+
+
+Return ONLY:
 APPROVED or REJECTED
 """
 
     review = call_qwen_reviewer(prompt).strip().upper()
+
+    state = log_step(state, "reviewer", review)
 
     return {
         **state,
@@ -168,26 +198,26 @@ APPROVED or REJECTED
     }
 
 
-# -------------------
-# GEMMA WRITER NODE
-# -------------------
+# =========================================================
+# GEMMA REPORT NODE (NO HALLUCINATION)
+# =========================================================
 def gemma_writer_node(state):
-    prompt = f"""
-Write a professional data science report.
+    state = init_state(state)
 
+    report = call_gemma(f"""
 USER REQUEST:
-{state["user_request"]}
-
-PLAN:
-{state["plan"]}
+{state.get("user_request")}
 
 RESULT:
 {state.get("execution_result")}
 
-Write in clean markdown. No code.
-"""
+RULE:
+- Only use provided result
+- No invention of trends or values
+- Keep it factual and simple
+""")
 
-    report = call_gemma(prompt)
+    state = log_step(state, "gemma", report)
 
     return {
         **state,
@@ -195,9 +225,9 @@ Write in clean markdown. No code.
     }
 
 
-# -------------------
-# ROUTING LOGIC
-# -------------------
+# =========================================================
+# ROUTING
+# =========================================================
 def route_after_review(state):
     if state.get("approved"):
         return "gemma"
@@ -208,9 +238,9 @@ def route_after_review(state):
     return "coder"
 
 
-# -------------------
-# BUILD GRAPH
-# -------------------
+# =========================================================
+# GRAPH BUILD
+# =========================================================
 workflow = StateGraph(State)
 
 workflow.add_node("profiler", profiler_node)
