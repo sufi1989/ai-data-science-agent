@@ -1,17 +1,40 @@
-# environment
+# =========================
+# Python environments
+# =========================
 env/
 venv/
 
-# data
+# =========================
+# Data
+# =========================
 data/
 
-# runtime artifacts
+# =========================
+# Old prototype / backups
+# =========================
+Old prototype/
+
+# =========================
+# Runtime artifacts
+# =========================
 runs/
 temp_script.py
 
-# python cache
+# =========================
+# Python cache
+# =========================
 __pycache__/
+**/__pycache__/
 *.pyc
+*.pyo
+*.pyd
 
-# notebooks
-*.ipynb_checkpoints/
+# =========================
+# Notebooks
+# =========================
+.ipynb_checkpoints/
+
+# =========================
+# Aider
+# =========================
+.aider*
