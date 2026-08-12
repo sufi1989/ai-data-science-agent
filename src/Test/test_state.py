@@ -1,25 +1,34 @@
 import pytest
 from src.state import LangGraphState
+import pandas as pd
 
 def test_valid_state():
+    # Create a sample DataFrame for testing
+    original_df = pd.DataFrame({
+        "air_temperature": [20.5, 21.0, 22.3],
+        "process_temperature": [180, 190, 200]
+    })
+    
     state = {
         "file_path": "data/ai4i2020.csv",
         "dataset_description": "This dataset contains information about industrial processes.",
+        "original_df": original_df,
+        "df": original_df.copy(),
         "micro_eda": {
             "shape": {
-                "rows": 10000,
-                "columns": 7
+                "rows": 3,
+                "columns": 2
             },
             "columns": {
                 "air_temperature": {
                     "dtype": "float64",
-                    "unique_count": 999,
+                    "unique_count": 3,
                     "missing_values": 0,
                     "origin": "original"
                 },
                 "process_temperature": {
-                    "dtype": "float64",
-                    "unique_count": 500,
+                    "dtype": "int64",
+                    "unique_count": 3,
                     "missing_values": 0,
                     "origin": "original"
                 }
@@ -34,11 +43,17 @@ def test_valid_state():
     assert "dataset_description" in state
     assert state["dataset_description"] == "This dataset contains information about industrial processes."
     
+    assert "original_df" in state
+    assert isinstance(state["original_df"], pd.DataFrame)
+    
+    assert "df" in state
+    assert isinstance(state["df"], pd.DataFrame)
+    
     assert "micro_eda" in state
     assert isinstance(state["micro_eda"], dict)
     assert "shape" in state["micro_eda"]
     assert "rows" in state["micro_eda"]["shape"]
-    assert state["micro_eda"]["shape"]["rows"] == 10000
+    assert state["micro_eda"]["shape"]["rows"] == 3
     assert "columns" in state["micro_eda"]
     assert isinstance(state["micro_eda"]["columns"], dict)
     
@@ -59,22 +74,37 @@ def test_incremental_population():
     assert "dataset_description" in state
     assert state["dataset_description"] == "This dataset contains information about industrial processes."
     
+    # Create a sample DataFrame for testing
+    original_df = pd.DataFrame({
+        "air_temperature": [20.5, 21.0, 22.3],
+        "process_temperature": [180, 190, 200]
+    })
+    
+    # Populate original_df and df
+    state["original_df"] = original_df
+    assert "original_df" in state
+    assert isinstance(state["original_df"], pd.DataFrame)
+    
+    state["df"] = original_df.copy()
+    assert "df" in state
+    assert isinstance(state["df"], pd.DataFrame)
+    
     # Populate micro_eda
     state["micro_eda"] = {
         "shape": {
-            "rows": 10000,
-            "columns": 7
+            "rows": 3,
+            "columns": 2
         },
         "columns": {
             "air_temperature": {
                 "dtype": "float64",
-                "unique_count": 999,
+                "unique_count": 3,
                 "missing_values": 0,
                 "origin": "original"
             },
             "process_temperature": {
-                "dtype": "float64",
-                "unique_count": 500,
+                "dtype": "int64",
+                "unique_count": 3,
                 "missing_values": 0,
                 "origin": "original"
             }
