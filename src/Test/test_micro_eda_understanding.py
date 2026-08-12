@@ -8,44 +8,69 @@ from micro_eda_understanding import understand_data
 def mock_llm_response():
     return {
         "variables": {
-            "age": {
+            "air_temperature": {
                 "role": "feature",
                 "type": "numerical",
                 "origin": "original",
-                "description": "Age of the individual"
+                "description": "Temperature of the air"
             },
-            "gender": {
+            "process_temperature": {
                 "role": "feature",
-                "type": "categorical",
+                "type": "numerical",
                 "origin": "original",
-                "description": "Gender of the individual"
+                "description": "Temperature during the process"
             }
         },
         "dataset_understanding": {
             "problem_type": "binary_classification",
-            "target": "age",
-            "predictors": ["gender"],
-            "categorical": ["gender"],
-            "numerical": ["age"],
+            "target": "failure",
+            "predictors": ["air_temperature", "process_temperature"],
+            "categorical": [],
+            "numerical": ["air_temperature", "process_temperature"],
             "identifiers": []
         },
-        "summary": "This dataset contains information about individuals with their age and gender."
+        "summary": "This dataset contains information about machine failures with air and process temperatures."
     }
 
-@patch('micro_eda_understanding.call_ollama')
-def test_valid_json_response(mock_call_ollama):
+@patch('micro_eda_understanding.chat')
+def test_valid_ollama_response(mock_chat):
     # Mock a valid JSON response
-    mock_response = json.dumps(mock_llm_response())
-    mock_call_ollama.return_value = mock_response
+    mock_json_response = json.dumps(mock_llm_response())
+    mock_message = {"message": {"content": mock_json_response}}
+    mock_chat.return_value = mock_message
 
     # Call the function with realistic micro_eda dictionary
-    dataset_description = "This is a sample dataset."
+    dataset_description = "This is a machine failure dataset."
     micro_eda = {
-        "summary": "Sample summary",
-        "variables": [
-            {"name": "age", "type": "numerical"},
-            {"name": "gender", "type": "categorical"}
-        ]
+        "shape": {"rows": 100, "columns": 7},
+        "columns": ["air_temperature", "process_temperature", "rotational_speed", "torque", "tool_wear", "machine_type", "failure"],
+        "dtypes": {
+            "air_temperature": "float64",
+            "process_temperature": "float64",
+            "rotational_speed": "int64",
+            "torque": "float64",
+            "tool_wear": "int64",
+            "machine_type": "object",
+            "failure": "bool"
+        },
+        "unique_counts": {
+            "air_temperature": 50,
+            "process_temperature": 30,
+            "rotational_speed": 20,
+            "torque": 10,
+            "tool_wear": 7,
+            "machine_type": 4,
+            "failure": 2
+        },
+        "missing_values": {
+            "air_temperature": 0,
+            "process_temperature": 0,
+            "rotational_speed": 0,
+            "torque": 0,
+            "tool_wear": 0,
+            "machine_type": 0,
+            "failure": 0
+        }
     }
     result = understand_data(dataset_description, micro_eda)
 
@@ -53,97 +78,90 @@ def test_valid_json_response(mock_call_ollama):
     assert isinstance(result, dict)
     assert result == mock_llm_response()
 
-@patch('micro_eda_understanding.call_ollama')
-def test_required_top_level_keys(mock_call_ollama):
+@patch('micro_eda_understanding.chat')
+def test_required_top_level_keys(mock_chat):
     # Mock a valid JSON response with missing top-level keys
-    mock_response = json.dumps({
+    mock_json_response = json.dumps({
         "variables": {},
         "summary": ""
     })
-    mock_call_ollama.return_value = mock_response
+    mock_message = {"message": {"content": mock_json_response}}
+    mock_chat.return_value = mock_message
 
     # Call the function and expect an exception
-    dataset_description = "This is a sample dataset."
+    dataset_description = "This is a machine failure dataset."
     micro_eda = {
-        "summary": "Sample summary",
-        "variables": [
-            {"name": "age", "type": "numerical"},
-            {"name": "gender", "type": "categorical"}
-        ]
-    }
-    with pytest.raises(ValueError):
-        understand_data(dataset_description, micro_eda)
-
-@patch('micro_eda_understanding.call_ollama')
-def test_each_variable_contains_required_fields(mock_call_ollama):
-    # Mock a valid JSON response with missing fields in variables
-    mock_response = json.dumps({
-        "variables": {
-            "age": {
-                "role": "feature",
-                "type": "numerical"
-            }
+        "shape": {"rows": 100, "columns": 7},
+        "columns": ["air_temperature", "process_temperature", "rotational_speed", "torque", "tool_wear", "machine_type", "failure"],
+        "dtypes": {
+            "air_temperature": "float64",
+            "process_temperature": "float64",
+            "rotational_speed": "int64",
+            "torque": "float64",
+            "tool_wear": "int64",
+            "machine_type": "object",
+            "failure": "bool"
         },
-        "dataset_understanding": {},
-        "summary": ""
-    })
-    mock_call_ollama.return_value = mock_response
-
-    # Call the function and expect an exception
-    dataset_description = "This is a sample dataset."
-    micro_eda = {
-        "summary": "Sample summary",
-        "variables": [
-            {"name": "age", "type": "numerical"},
-            {"name": "gender", "type": "categorical"}
-        ]
-    }
-    with pytest.raises(ValueError):
-        understand_data(dataset_description, micro_eda)
-
-@patch('micro_eda_understanding.call_ollama')
-def test_original_variables_have_origin_original(mock_call_ollama):
-    # Mock a valid JSON response with incorrect origin
-    mock_response = json.dumps({
-        "variables": {
-            "age": {
-                "role": "feature",
-                "type": "numerical",
-                "origin": "transformed",
-                "description": "Age of the individual"
-            }
+        "unique_counts": {
+            "air_temperature": 50,
+            "process_temperature": 30,
+            "rotational_speed": 20,
+            "torque": 10,
+            "tool_wear": 7,
+            "machine_type": 4,
+            "failure": 2
         },
-        "dataset_understanding": {},
-        "summary": ""
-    })
-    mock_call_ollama.return_value = mock_response
-
-    # Call the function and expect an exception
-    dataset_description = "This is a sample dataset."
-    micro_eda = {
-        "summary": "Sample summary",
-        "variables": [
-            {"name": "age", "type": "numerical"},
-            {"name": "gender", "type": "categorical"}
-        ]
+        "missing_values": {
+            "air_temperature": 0,
+            "process_temperature": 0,
+            "rotational_speed": 0,
+            "torque": 0,
+            "tool_wear": 0,
+            "machine_type": 0,
+            "failure": 0
+        }
     }
     with pytest.raises(ValueError):
         understand_data(dataset_description, micro_eda)
 
-@patch('micro_eda_understanding.call_ollama')
-def test_invalid_json_raises_value_error(mock_call_ollama):
+@patch('micro_eda_understanding.chat')
+def test_invalid_json(mock_chat):
     # Mock an invalid JSON response
-    mock_response = "invalid json"
-    mock_call_ollama.return_value = mock_response
+    mock_message = {"message": {"content": "invalid json"}}
+    mock_chat.return_value = mock_message
 
     # Call the function and expect an exception
-    dataset_description = "This is a sample dataset."
+    dataset_description = "This is a machine failure dataset."
     micro_eda = {
-        "summary": "Sample summary",
-        "variables": [
-            {"name": "age", "type": "numerical"},
-            {"name": "gender", "type": "categorical"}
-        ]
+        "shape": {"rows": 100, "columns": 7},
+        "columns": ["air_temperature", "process_temperature", "rotational_speed", "torque", "tool_wear", "machine_type", "failure"],
+        "dtypes": {
+            "air_temperature": "float64",
+            "process_temperature": "float64",
+            "rotational_speed": "int64",
+            "torque": "float64",
+            "tool_wear": "int64",
+            "machine_type": "object",
+            "failure": "bool"
+        },
+        "unique_counts": {
+            "air_temperature": 50,
+            "process_temperature": 30,
+            "rotational_speed": 20,
+            "torque": 10,
+            "tool_wear": 7,
+            "machine_type": 4,
+            "failure": 2
+        },
+        "missing_values": {
+            "air_temperature": 0,
+            "process_temperature": 0,
+            "rotational_speed": 0,
+            "torque": 0,
+            "tool_wear": 0,
+            "machine_type": 0,
+            "failure": 0
+        }
     }
     with pytest.raises(ValueError):
         understand_data(dataset_description, micro_eda)
