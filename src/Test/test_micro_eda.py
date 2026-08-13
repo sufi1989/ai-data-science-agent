@@ -1,6 +1,6 @@
 import pytest
 from unittest.mock import patch
-from src.micro_eda import run_micro_eda
+from src.micro_eda import run_micro_eda, load_dataset
 
 # This is the path to your dataset
 file_path = "data/ai4i2020.csv"
@@ -26,10 +26,13 @@ def test_run_micro_eda():
         assert isinstance(column_info["missing_values"], int)
         assert column_info["origin"] == "original"
     
-    # Check unique counts and missing values
+    # Load the actual dataset to validate unique counts and missing values
+    df = load_dataset(file_path)
+    
+    # Check unique counts and missing values against the actual dataset
     for col, data in result["columns"].items():
-        assert data["unique_count"] == result["df"][col].nunique()
-        assert data["missing_values"] == result["df"][col].isnull().sum()
+        assert data["unique_count"] == df[col].nunique()
+        assert data["missing_values"] == df[col].isnull().sum()
 
 def test_micro_eda_json_serializable():
     import json
