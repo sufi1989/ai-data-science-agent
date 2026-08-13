@@ -30,7 +30,7 @@ def test_graph(mock_understand_data, temp_csv_file):
     }
     
     # Run the compiled graph
-    final_state = app.run(state)
+    final_state = app.invoke(state)
     
     # Verify that the graph compiles successfully
     assert app.is_compiled()
