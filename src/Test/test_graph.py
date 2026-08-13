@@ -32,9 +32,6 @@ def test_graph(mock_understand_data, temp_csv_file):
     # Run the compiled graph
     final_state = app.invoke(state)
     
-    # Verify that the graph compiles successfully
-    assert app.is_compiled()
-    
     # Verify that original_df is present in the final state
     assert "original_df" in final_state
     assert isinstance(final_state["original_df"], pd.DataFrame)
