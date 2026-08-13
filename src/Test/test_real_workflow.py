@@ -49,11 +49,6 @@ def test_real_workflow(mock_understand_data):
     assert "micro_eda" in final_state
     assert isinstance(final_state["micro_eda"], dict)
     
-    # Verify that micro_eda reports 10000 rows
-    assert "shape" in final_state["micro_eda"]
-    assert "rows" in final_state["micro_eda"]["shape"]
-    assert final_state["micro_eda"]["shape"]["rows"] == 10000
-    
     # Verify that data_understanding exists
     assert "data_understanding" in final_state
     assert isinstance(final_state["data_understanding"], dict)

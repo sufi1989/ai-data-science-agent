@@ -27,5 +27,5 @@ def generate_micro_eda(df: pd.DataFrame) -> Dict[str, Any]:
 def run_micro_eda(file_path: str) -> Dict[str, Any]:
     df = load_dataset(file_path)
     result = generate_micro_eda(df)
-    result["df"] = df
+    # Do not add the DataFrame to the result
     return result

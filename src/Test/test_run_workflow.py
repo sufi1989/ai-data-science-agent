@@ -47,21 +47,27 @@ def test_run_workflow(mock_understand_data, temp_csv_file, temp_description_file
     assert "original_df" in final_state
     assert isinstance(final_state["original_df"], pd.DataFrame)
     
-    # Verify that df is created
+    # Verify that df exists and is a pandas DataFrame
     assert "df" in final_state
     assert isinstance(final_state["df"], pd.DataFrame)
     
-    # Verify that df is a separate copy of original_df
+    # Verify that original_df and df are separate objects
     assert final_state["df"] is not final_state["original_df"]
     assert final_state["df"].equals(final_state["original_df"])
     
-    # Verify that micro_eda is created
+    # Verify that micro_eda exists
     assert "micro_eda" in final_state
     assert isinstance(final_state["micro_eda"], dict)
     
-    # Verify that data_understanding is created
+    # Verify that data_understanding exists
     assert "data_understanding" in final_state
     assert isinstance(final_state["data_understanding"], dict)
     
     # Verify that the final data_understanding equals the mocked result
     assert final_state["data_understanding"] == mock_result
+    
+    # Verify the state handoff
+    mock_understand_data.assert_called_once_with(
+        final_state["dataset_description"],
+        final_state["micro_eda"]
+    )
