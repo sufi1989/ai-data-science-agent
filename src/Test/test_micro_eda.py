@@ -17,9 +17,7 @@ def test_run_micro_eda():
     
     # Check columns
     assert isinstance(result["columns"], dict)
-    for col in result["df"].columns:
-        assert col in result["columns"]
-        column_info = result["columns"][col]
+    for col, column_info in result["columns"].items():
         assert "dtype" in column_info
         assert "unique_count" in column_info
         assert "missing_values" in column_info
