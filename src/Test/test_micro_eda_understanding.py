@@ -91,18 +91,16 @@ def test_valid_json_response(mock_chat):
                 "variables": {
                     "air_temperature": {
                         "variable_type": {
-                            "category": "numerical",
-                            "subtype": "continuous",
-                            "binary": False
+                            "type": "numerical",
+                            "subtype": "continuous"
                         },
                         "role": "feature",
                         "summary": "This is the air temperature variable."
                     },
                     "process_temperature": {
                         "variable_type": {
-                            "category": "numerical",
-                            "subtype": "discrete",
-                            "binary": False
+                            "type": "numerical",
+                            "subtype": "discrete"
                         },
                         "role": "feature",
                         "summary": "This is the process temperature variable."
@@ -146,16 +144,14 @@ def test_valid_json_response(mock_chat):
     for var_name, var_info in result["variables"].items():
         assert "variable_type" in var_info
         assert isinstance(var_info["variable_type"], dict)
-        assert "category" in var_info["variable_type"]
-        assert var_info["variable_type"]["category"] in ["numerical", "categorical"]
-        if var_info["variable_type"]["category"] == "numerical":
+        assert "type" in var_info["variable_type"]
+        assert var_info["variable_type"]["type"] in ["numerical", "categorical"]
+        if var_info["variable_type"]["type"] == "numerical":
             assert "subtype" in var_info["variable_type"]
             assert var_info["variable_type"]["subtype"] in ["continuous", "discrete"]
-        elif var_info["variable_type"]["category"] == "categorical":
+        elif var_info["variable_type"]["type"] == "categorical":
             assert "subtype" in var_info["variable_type"]
-            assert var_info["variable_type"]["subtype"] in ["nominal", "ordinal"]
-        assert "binary" in var_info["variable_type"]
-        assert isinstance(var_info["variable_type"]["binary"], bool)
+            assert var_info["variable_type"]["subtype"] in ["nominal", "ordinal", "binary"]
         assert "role" in var_info
         assert isinstance(var_info["role"], str)
         assert "summary" in var_info
