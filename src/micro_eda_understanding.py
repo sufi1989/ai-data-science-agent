@@ -1,12 +1,10 @@
 import json
 from typing import Dict, Any
-from ollama.client import Client  # Assuming Ollama Python client is available
+from ollama import chat  # Corrected import
 
 MICRO_EDA_UNDERSTANDING_MODEL = "gemma4:12b"
 
 def understand_data(dataset_description: str, micro_eda: dict) -> dict:
-    client = Client()
-    
     # Create the prompt
     prompt = f"""
     Given the dataset description and Micro-EDA metadata below, provide a structured understanding of the data.
@@ -24,7 +22,7 @@ def understand_data(dataset_description: str, micro_eda: dict) -> dict:
     """
     
     # Make the Ollama chat call explicitly requesting JSON output
-    response = client.chat(
+    response = chat(
         model=MICRO_EDA_UNDERSTANDING_MODEL,
         messages=[{"role": "user", "content": prompt}],
         options={"output_format": "json"}  # Explicitly request JSON output
