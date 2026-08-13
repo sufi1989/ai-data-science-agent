@@ -2,6 +2,7 @@ import pytest
 from unittest.mock import patch
 from src.state import LangGraphState
 from src.graph import app
+import pandas as pd
 
 # Create a small temporary CSV for testing
 @pytest.fixture
