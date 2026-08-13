@@ -7,19 +7,20 @@ def load_dataset(file_path: str) -> pd.DataFrame:
 def generate_micro_eda(df: pd.DataFrame) -> Dict[str, Any]:
     profile = {
         "shape": {
-            "rows": df.shape[0],
-            "columns": df.shape[1]
+            "rows": int(df.shape[0]),
+            "columns": int(df.shape[1])
         },
         "columns": {}
     }
     
     for col in df.columns:
-        profile["columns"][col] = {
+        column_info = {
             "dtype": str(df[col].dtype),
-            "unique_count": df[col].nunique(),
-            "missing_values": df[col].isnull().sum(),
+            "unique_count": int(df[col].nunique()),
+            "missing_values": int(df[col].isnull().sum()),
             "origin": "original"
         }
+        profile["columns"][col] = column_info
     
     return profile
 

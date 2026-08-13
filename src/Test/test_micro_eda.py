@@ -12,6 +12,8 @@ def test_run_micro_eda():
     assert isinstance(result["shape"], dict)
     assert "rows" in result["shape"]
     assert "columns" in result["shape"]
+    assert isinstance(result["shape"]["rows"], int)
+    assert isinstance(result["shape"]["columns"], int)
     
     # Check columns
     assert isinstance(result["columns"], dict)
@@ -22,6 +24,8 @@ def test_run_micro_eda():
         assert "unique_count" in column_info
         assert "missing_values" in column_info
         assert "origin" in column_info
+        assert isinstance(column_info["unique_count"], int)
+        assert isinstance(column_info["missing_values"], int)
         assert column_info["origin"] == "original"
     
     # Check unique counts and missing values
@@ -29,4 +33,12 @@ def test_run_micro_eda():
         assert data["unique_count"] == result["df"][col].nunique()
         assert data["missing_values"] == result["df"][col].isnull().sum()
 
-# Additional test cases can be added here to further verify the structure and correctness of the output.
+def test_micro_eda_json_serializable():
+    import json
+    result = run_micro_eda(file_path)
+    
+    # Verify that the Micro-EDA result can be passed to json.dumps()
+    try:
+        json.dumps(result)
+    except (TypeError, OverflowError) as e:
+        pytest.fail(f"Micro-EDA result is not JSON serializable: {e}")
