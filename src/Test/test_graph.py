@@ -40,6 +40,10 @@ def test_graph(mock_understand_data, temp_csv_file):
     assert "df" in final_state
     assert isinstance(final_state["df"], pd.DataFrame)
     
+    # Verify that df is a separate copy from original_df
+    assert final_state["df"] is not final_state["original_df"]
+    assert final_state["df"].equals(final_state["original_df"])
+    
     # Verify that micro_eda is present in the final state
     assert "micro_eda" in final_state
     assert isinstance(final_state["micro_eda"], dict)
@@ -47,9 +51,6 @@ def test_graph(mock_understand_data, temp_csv_file):
     # Verify that data_understanding is present in the final state
     assert "data_understanding" in final_state
     assert isinstance(final_state["data_understanding"], dict)
-    
-    # Verify that the Micro-EDA node executes before the Understanding node
-    assert mock_understand_data.called
     
     # Verify the structure of the Micro-EDA result
     micro_eda = final_state["micro_eda"]
@@ -69,13 +70,11 @@ def test_graph(mock_understand_data, temp_csv_file):
         assert "origin" in column_info
         assert column_info["origin"] == "original"
     
-    # Verify the structure of the data_understanding result
-    data_understanding = final_state["data_understanding"]
-    assert isinstance(data_understanding, dict)
-    assert "summary" in data_understanding
-    assert "insights" in data_understanding
-    assert isinstance(data_understanding["insights"], list)
-
-def test_no_real_llm_called():
-    # This test assumes that the micro_eda_node does not call any LLMs
-    pass
+    # Verify that the Understanding Node received the correct inputs
+    mock_understand_data.assert_called_once_with(
+        state["dataset_description"],
+        final_state["micro_eda"]
+    )
+    
+    # Verify the mocked understanding result is exactly what reaches final_state["data_understanding"]
+    assert final_state["data_understanding"] == mock_result
