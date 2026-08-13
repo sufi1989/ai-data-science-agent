@@ -3,8 +3,8 @@ from unittest.mock import patch
 import json
 from src.micro_eda_understanding import understand_data
 
-# Mock the Ollama client chat method to simulate an empty response
-@patch('ollama.client.Client.chat')
+# Mock the Ollama chat method to simulate an empty response
+@patch('src.micro_eda_understanding.chat')
 def test_empty_response(mock_chat):
     # Define a mock response with an empty content
     mock_response = {
@@ -42,8 +42,8 @@ def test_empty_response(mock_chat):
     with pytest.raises(ValueError, match="Empty LLM response received. Response metadata:"):
         understand_data(dataset_description, micro_eda)
 
-# Mock the Ollama client chat method to simulate an invalid JSON response
-@patch('ollama.client.Client.chat')
+# Mock the Ollama chat method to simulate an invalid JSON response
+@patch('src.micro_eda_understanding.chat')
 def test_invalid_json_response(mock_chat):
     # Define a mock response with invalid JSON content
     mock_response = {
@@ -81,8 +81,8 @@ def test_invalid_json_response(mock_chat):
     with pytest.raises(ValueError, match="Invalid JSON response from LLM:"):
         understand_data(dataset_description, micro_eda)
 
-# Mock the Ollama client chat method to simulate a valid JSON response
-@patch('ollama.client.Client.chat')
+# Mock the Ollama chat method to simulate a valid JSON response
+@patch('src.micro_eda_understanding.chat')
 def test_valid_json_response(mock_chat):
     # Define a mock response with valid JSON content
     mock_response = {
