@@ -1,5 +1,6 @@
 import pytest
 from unittest.mock import patch
+import json
 from src.micro_eda_understanding import understand_data
 
 # Mock the Ollama client chat method to simulate an empty response
