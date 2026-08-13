@@ -3,8 +3,8 @@ from unittest.mock import patch
 from src.state import LangGraphState
 from src.nodes.micro_eda_understanding_node import micro_eda_understanding_node
 
-# Mock the understand_data function
-@patch('src.micro_eda_understanding.understand_data')
+# Mock the understand_data function where it is used in the node
+@patch('src.nodes.micro_eda_understanding_node.understand_data')
 def test_micro_eda_understanding_node(mock_understand_data):
     # Create a sample state for testing
     state: LangGraphState = {
