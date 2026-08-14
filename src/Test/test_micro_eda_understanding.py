@@ -88,26 +88,20 @@ def test_valid_json_response(mock_chat):
     mock_response = {
         "message": {
             "content": json.dumps({
-                "variables": {
-                    "air_temperature": {
-                        "variable_type": {
-                            "type": "numerical",
-                            "subtype": "continuous"
-                        },
-                        "role": "feature",
-                        "summary": "This is the air temperature variable."
+                "variables": [
+                    {
+                        "name": "air_temperature",
+                        "type": "numerical",
+                        "subtype": "continuous",
+                        "role": "feature"
                     },
-                    "process_temperature": {
-                        "variable_type": {
-                            "type": "numerical",
-                            "subtype": "discrete"
-                        },
-                        "role": "feature",
-                        "summary": "This is the process temperature variable."
+                    {
+                        "name": "process_temperature",
+                        "type": "numerical",
+                        "subtype": "discrete",
+                        "role": "feature"
                     }
-                },
-                "dataset_understanding": "This is a dataset understanding.",
-                "summary": "This is a summary."
+                ]
             }),
             "thinking": "LLM is processing..."
         }
@@ -141,22 +135,16 @@ def test_valid_json_response(mock_chat):
     result = understand_data(dataset_description, micro_eda)
     assert isinstance(result, dict)
     assert "variables" in result
-    for var_name, var_info in result["variables"].items():
-        assert "variable_type" in var_info
-        assert isinstance(var_info["variable_type"], dict)
-        assert "type" in var_info["variable_type"]
-        assert var_info["variable_type"]["type"] in ["numerical", "categorical"]
-        if var_info["variable_type"]["type"] == "numerical":
-            assert "subtype" in var_info["variable_type"]
-            assert var_info["variable_type"]["subtype"] in ["continuous", "discrete"]
-        elif var_info["variable_type"]["type"] == "categorical":
-            assert "subtype" in var_info["variable_type"]
-            assert var_info["variable_type"]["subtype"] in ["nominal", "ordinal", "binary"]
+    assert isinstance(result["variables"], list)
+    for var_info in result["variables"]:
+        assert "name" in var_info
+        assert "type" in var_info
+        assert var_info["type"] in ["numerical", "categorical"]
+        if var_info["type"] == "numerical":
+            assert "subtype" in var_info
+            assert var_info["subtype"] in ["continuous", "discrete"]
+        elif var_info["type"] == "categorical":
+            assert "subtype" in var_info
+            assert var_info["subtype"] in ["binary", "nominal", "ordinal"]
         assert "role" in var_info
-        assert isinstance(var_info["role"], str)
-        assert "summary" in var_info
-        assert isinstance(var_info["summary"], str)
-    assert "dataset_understanding" in result
-    assert isinstance(result["dataset_understanding"], str)
-    assert "summary" in result
-    assert isinstance(result["summary"], str)
+        assert var_info["role"] in ["feature", "target", "identifier", "auxiliary"]
