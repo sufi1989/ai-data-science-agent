@@ -93,13 +93,15 @@ def test_valid_json_response(mock_chat):
                         "name": "air_temperature",
                         "type": "numerical",
                         "subtype": "continuous",
-                        "role": "feature"
+                        "role": "feature",
+                        "description": "Air temperature in Celsius."
                     },
                     {
                         "name": "process_temperature",
                         "type": "numerical",
                         "subtype": "discrete",
-                        "role": "feature"
+                        "role": "feature",
+                        "description": "Process temperature in Kelvin."
                     }
                 ]
             }),
@@ -148,3 +150,4 @@ def test_valid_json_response(mock_chat):
             assert var_info["subtype"] in ["binary", "nominal", "ordinal"]
         assert "role" in var_info
         assert var_info["role"] in ["feature", "target", "identifier", "auxiliary"]
+        assert "description" in var_info

@@ -20,6 +20,7 @@ def understand_data(dataset_description: str, micro_eda: dict) -> dict:
     * `name`: The name of the variable.
     * `role`: The role of the variable (feature, target, identifier, auxiliary).
     * `type`: The type of the variable (numerical or categorical).
+    * `subtype`: The subtype of the variable (for numerical: continuous or discrete; for categorical: binary, nominal, or ordinal).
     * `description`: A brief description of the variable.
 
     The LLM must return ONLY valid JSON in this form:
@@ -30,6 +31,7 @@ def understand_data(dataset_description: str, micro_eda: dict) -> dict:
             "name": "...",
             "role": "...",
             "type": "...",
+            "subtype": "...",
             "description": "..."
         }}
     ]
@@ -77,6 +79,11 @@ def understand_data(dataset_description: str, micro_eda: dict) -> dict:
             assert var_info["role"] in ["feature", "target", "identifier", "auxiliary"], f"'role' for variable must be one of 'feature', 'target', 'identifier', or 'auxiliary'."
             assert "type" in var_info, f"Missing 'type' key for variable."
             assert var_info["type"] in ["numerical", "categorical"], f"'type' for variable must be either 'numerical' or 'categorical'."
+            assert "subtype" in var_info, f"Missing 'subtype' key for variable."
+            if var_info["type"] == "numerical":
+                assert var_info["subtype"] in ["continuous", "discrete"], f"'subtype' for numerical variable must be either 'continuous' or 'discrete'."
+            elif var_info["type"] == "categorical":
+                assert var_info["subtype"] in ["binary", "nominal", "ordinal"], f"'subtype' for categorical variable must be either 'binary', 'nominal', or 'ordinal'."
             assert "description" in var_info, f"Missing 'description' key for variable."
         
         return result
