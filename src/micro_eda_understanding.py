@@ -1,6 +1,7 @@
 import json
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from ollama import chat  # Corrected import
+from datetime import datetime
 
 MICRO_EDA_UNDERSTANDING_MODEL = "gemma4:12b"
 
