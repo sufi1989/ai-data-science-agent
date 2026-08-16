@@ -5,11 +5,11 @@ import json
 # Define the prompt template for variable classification
 prompt_template = """
 <dataset_context>
-{dataset_description}
+{{dataset_description}}
 </dataset_context>
 
 <variable_metadata>
-{micro_eda}
+{{micro_eda}}
 </variable_metadata>
 
 For each variable in the dataset, provide the following information:
