@@ -4,8 +4,8 @@ import json
 from src.chains.micro_eda_understanding.variable_classification import variable_classification
 
 # Test valid JSON response
-@patch('src.chains.micro_eda_understanding.variable_classification.chain.invoke')
-def test_valid_json_response(mock_invoke):
+@patch('src.chains.micro_eda_understanding.variable_classification.chain')
+def test_valid_json_response(mock_chain):
     # Define a mock response with valid JSON content
     mock_content = {
         "variables": [
@@ -26,7 +26,7 @@ def test_valid_json_response(mock_invoke):
         ]
     }
     mock_response = type('AIMessage', (object,), {'content': json.dumps(mock_content)})()
-    mock_invoke.return_value = mock_response
+    mock_chain.invoke.return_value = mock_response
     
     # Sample dataset description and micro_eda
     dataset_description = "This is a temporary dataset for testing."
@@ -71,8 +71,8 @@ def test_valid_json_response(mock_invoke):
         assert "description" in var_info
 
 # Test JSON response wrapped in ```json ... ```
-@patch('src.chains.micro_eda_understanding.variable_classification.chain.invoke')
-def test_markdown_json_response(mock_invoke):
+@patch('src.chains.micro_eda_understanding.variable_classification.chain')
+def test_markdown_json_response(mock_chain):
     # Define a mock response with valid JSON content wrapped in ```json ... ```
     mock_content = {
         "variables": [
@@ -93,7 +93,7 @@ def test_markdown_json_response(mock_invoke):
         ]
     }
     mock_response = type('AIMessage', (object,), {'content': f"```json\n{json.dumps(mock_content)}\n```"})()
-    mock_invoke.return_value = mock_response
+    mock_chain.invoke.return_value = mock_response
     
     # Sample dataset description and micro_eda
     dataset_description = "This is a temporary dataset for testing."
@@ -138,12 +138,12 @@ def test_markdown_json_response(mock_invoke):
         assert "description" in var_info
 
 # Test invalid JSON response
-@patch('src.chains.micro_eda_understanding.variable_classification.chain.invoke')
-def test_invalid_json_response(mock_invoke):
+@patch('src.chains.micro_eda_understanding.variable_classification.chain')
+def test_invalid_json_response(mock_chain):
     # Define a mock response with invalid JSON content
     mock_content = "Invalid JSON"
     mock_response = type('AIMessage', (object,), {'content': mock_content})()
-    mock_invoke.return_value = mock_response
+    mock_chain.invoke.return_value = mock_response
     
     # Sample dataset description and micro_eda
     dataset_description = "This is a temporary dataset for testing."
@@ -173,8 +173,8 @@ def test_invalid_json_response(mock_invoke):
         variable_classification(dataset_description, micro_eda)
 
 # Test missing 'variables' key in JSON response
-@patch('src.chains.micro_eda_understanding.variable_classification.chain.invoke')
-def test_missing_variables_key(mock_invoke):
+@patch('src.chains.micro_eda_understanding.variable_classification.chain')
+def test_missing_variables_key(mock_chain):
     # Define a mock response with valid JSON content but missing 'variables' key
     mock_content = {
         "missing_key": [
@@ -188,7 +188,7 @@ def test_missing_variables_key(mock_invoke):
         ]
     }
     mock_response = type('AIMessage', (object,), {'content': json.dumps(mock_content)})()
-    mock_invoke.return_value = mock_response
+    mock_chain.invoke.return_value = mock_response
     
     # Sample dataset description and micro_eda
     dataset_description = "This is a temporary dataset for testing."
@@ -218,8 +218,8 @@ def test_missing_variables_key(mock_invoke):
         variable_classification(dataset_description, micro_eda)
 
 # Test invalid role value
-@patch('src.chains.micro_eda_understanding.variable_classification.chain.invoke')
-def test_invalid_role(mock_invoke):
+@patch('src.chains.micro_eda_understanding.variable_classification.chain')
+def test_invalid_role(mock_chain):
     # Define a mock response with valid JSON content but an invalid role value
     mock_content = {
         "variables": [
@@ -233,7 +233,7 @@ def test_invalid_role(mock_invoke):
         ]
     }
     mock_response = type('AIMessage', (object,), {'content': json.dumps(mock_content)})()
-    mock_invoke.return_value = mock_response
+    mock_chain.invoke.return_value = mock_response
     
     # Sample dataset description and micro_eda
     dataset_description = "This is a temporary dataset for testing."
@@ -257,8 +257,8 @@ def test_invalid_role(mock_invoke):
         variable_classification(dataset_description, micro_eda)
 
 # Test invalid type value
-@patch('src.chains.micro_eda_understanding.variable_classification.chain.invoke')
-def test_invalid_type(mock_invoke):
+@patch('src.chains.micro_eda_understanding.variable_classification.chain')
+def test_invalid_type(mock_chain):
     # Define a mock response with valid JSON content but an invalid type value
     mock_content = {
         "variables": [
@@ -272,7 +272,7 @@ def test_invalid_type(mock_invoke):
         ]
     }
     mock_response = type('AIMessage', (object,), {'content': json.dumps(mock_content)})()
-    mock_invoke.return_value = mock_response
+    mock_chain.invoke.return_value = mock_response
     
     # Sample dataset description and micro_eda
     dataset_description = "This is a temporary dataset for testing."
@@ -296,8 +296,8 @@ def test_invalid_type(mock_invoke):
         variable_classification(dataset_description, micro_eda)
 
 # Test invalid subtype value
-@patch('src.chains.micro_eda_understanding.variable_classification.chain.invoke')
-def test_invalid_subtype(mock_invoke):
+@patch('src.chains.micro_eda_understanding.variable_classification.chain')
+def test_invalid_subtype(mock_chain):
     # Define a mock response with valid JSON content but an invalid subtype value
     mock_content = {
         "variables": [
@@ -311,7 +311,7 @@ def test_invalid_subtype(mock_invoke):
         ]
     }
     mock_response = type('AIMessage', (object,), {'content': json.dumps(mock_content)})()
-    mock_invoke.return_value = mock_response
+    mock_chain.invoke.return_value = mock_response
     
     # Sample dataset description and micro_eda
     dataset_description = "This is a temporary dataset for testing."
@@ -335,8 +335,8 @@ def test_invalid_subtype(mock_invoke):
         variable_classification(dataset_description, micro_eda)
 
 # Test chain invoked with correct inputs
-@patch('src.chains.micro_eda_understanding.variable_classification.chain.invoke')
-def test_chain_invoked_with_correct_inputs(mock_invoke):
+@patch('src.chains.micro_eda_understanding.variable_classification.chain')
+def test_chain_invoked_with_correct_inputs(mock_chain):
     # Define a mock response with valid JSON content
     mock_content = {
         "variables": [
@@ -350,7 +350,7 @@ def test_chain_invoked_with_correct_inputs(mock_invoke):
         ]
     }
     mock_response = type('AIMessage', (object,), {'content': json.dumps(mock_content)})()
-    mock_invoke.return_value = mock_response
+    mock_chain.invoke.return_value = mock_response
     
     # Sample dataset description and micro_eda
     dataset_description = "This is a temporary dataset for testing."
@@ -371,4 +371,4 @@ def test_chain_invoked_with_correct_inputs(mock_invoke):
     
     # Call variable_classification and check if chain.invoke() was called correctly
     result = variable_classification(dataset_description, micro_eda)
-    mock_invoke.assert_called_once_with({"dataset_description": dataset_description, "micro_eda": json.dumps(micro_eda)})
+    mock_chain.invoke.assert_called_once_with({"dataset_description": dataset_description, "micro_eda": json.dumps(micro_eda)})
