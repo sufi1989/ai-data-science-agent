@@ -95,9 +95,16 @@ Local LLMs are used during development so that the agent can be developed and te
 
 ## Documentation
 
-Detailed architectural documentation is maintained separately in the `architecture/` directory.
+Detailed architectural documentation is maintained in the `architecture/` directory.
 
-As the project develops, new architecture documents will be added for each major component or stage.
+| Document       | Description                                                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `micro_eda.md` | Documents the design and purpose of the Micro EDA component, including the deterministic dataset profiling performed at the beginning of the workflow. |
+| `langchain.md` | Documents how LangChain is used within the system for LLM interaction, prompt management, and chain-based processing.                                  |
+| `langgraph.md` | Documents how LangGraph is used to orchestrate the workflow and maintain structured state between components.                                          |
+
+New documentation will be added to this table as additional stages and components are developed.
+
 
 ---
 
