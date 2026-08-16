@@ -3,7 +3,7 @@ from unittest.mock import patch
 from src.micro_eda_understanding import understand_data
 
 # Mock the variable_classification method to simulate a valid response
-@patch('src.chains.micro_eda_understanding.variable_classification')
+@patch('src.micro_eda_understanding.variable_classification')
 def test_variable_classification_called_once(mock_variable_classification):
     # Define a mock response with valid JSON content
     mock_response = {
@@ -57,7 +57,7 @@ def test_variable_classification_called_once(mock_variable_classification):
     assert result == mock_response
 
 # Mock the variable_classification method to simulate an exception
-@patch('src.chains.micro_eda_understanding.variable_classification')
+@patch('src.micro_eda_understanding.variable_classification')
 def test_exception_propagation(mock_variable_classification):
     # Define a custom exception for testing
     class TestException(Exception):
@@ -94,7 +94,7 @@ def test_exception_propagation(mock_variable_classification):
         understand_data(dataset_description, micro_eda)
 
 # Mock the variable_classification method to simulate a valid response
-@patch('src.chains.micro_eda_understanding.variable_classification')
+@patch('src.micro_eda_understanding.variable_classification')
 def test_valid_response_returned(mock_variable_classification):
     # Define a mock response with valid JSON content
     mock_response = {
