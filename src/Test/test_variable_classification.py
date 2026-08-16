@@ -1,5 +1,6 @@
 import pytest
 from unittest.mock import patch
+import json
 from src.chains.micro_eda_understanding.variable_classification import variable_classification
 
 # Test valid JSON response
