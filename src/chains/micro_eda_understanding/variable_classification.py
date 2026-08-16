@@ -22,17 +22,17 @@ For each variable in the dataset, provide the following information:
 
 The LLM must return ONLY valid JSON in this form:
 
-{
+{{
     "variables": [
-        {
+        {{
             "name": "...",
             "role": "...",
             "type": "...",
             "subtype": "...",
             "description": "..."
-        }
+        }}
     ]
-}
+}}
 
 Do NOT generate:
 * data_understanding
