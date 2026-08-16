@@ -12,7 +12,7 @@ The system is being built incrementally as a sequence of stages, with each stage
 
 The AI Data Scientist is being developed incrementally through a series of stages. Each stage builds on the structured information produced by previous stages while remaining modular and independently testable.
 
-**Data → Understanding → Exploration → Statistics → Features → Modeling → Evaluation → Deployment**
+**Data - Understanding - Exploration - Statistics - Features - Modeling - Evaluation - Deployment**
 
 | Stage       | Focus                     | Status         |
 | ----------- | ------------------------- | -------------- |
