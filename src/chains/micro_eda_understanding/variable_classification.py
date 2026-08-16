@@ -1,5 +1,5 @@
-from langchain import ChatOllama, LLMChain
-from langchain.prompts import PromptTemplate
+from langchain_ollama import ChatOllama
+from langchain_core.prompts import PromptTemplate
 import json
 
 # Define the prompt template for variable classification
@@ -50,19 +50,19 @@ prompt = PromptTemplate(template=prompt_template, input_variables=["dataset_desc
 # Initialize the ChatOllama model
 chat_llm = ChatOllama(model="gemma4:12b")
 
-# Create the LLMChain with the prompt and model
-chain = LLMChain(llm=chat_llm, prompt=prompt)
+# Create the chain using the pipe operator
+chain = prompt | chat_llm
 
 def variable_classification(dataset_description: str, micro_eda: dict) -> dict:
     # Convert micro_eda to JSON string
     micro_eda_str = json.dumps(micro_eda)
     
-    # Run the chain with the inputs
-    response = chain.run(dataset_description=dataset_description, micro_eda=micro_eda_str)
+    # Run the chain with the inputs and handle the returned AIMessage
+    response = chain.invoke({"dataset_description": dataset_description, "micro_eda": micro_eda_str})
     
     try:
-        # Parse the JSON response
-        result = json.loads(response)
+        # Parse the JSON response from the content of the AIMessage
+        result = json.loads(response.content)
         
         # Validate the JSON structure
         assert "variables" in result, "Missing 'variables' key in the response."
@@ -82,4 +82,4 @@ def variable_classification(dataset_description: str, micro_eda: dict) -> dict:
         
         return result
     except (json.JSONDecodeError, AssertionError) as e:
-        raise ValueError(f"Invalid JSON response from LLM: {e}. Response content: {response}")
+        raise ValueError(f"Invalid JSON response from LLM: {e}. Response content: {response.content}")
