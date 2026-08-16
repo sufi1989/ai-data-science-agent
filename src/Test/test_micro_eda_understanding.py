@@ -3,17 +3,14 @@ from unittest.mock import patch
 import json
 from src.micro_eda_understanding import understand_data
 
-# Mock the Ollama chat method to simulate an empty response
-@patch('src.micro_eda_understanding.chat')
-def test_empty_response(mock_chat):
+# Mock the variable_classification method to simulate an empty response
+@patch('src.chains.micro_eda_understanding.variable_classification')
+def test_empty_response(mock_variable_classification):
     # Define a mock response with an empty content
     mock_response = {
-        "message": {
-            "content": "",
-            "thinking": "LLM is processing..."
-        }
+        "variables": []
     }
-    mock_chat.return_value = mock_response
+    mock_variable_classification.return_value = mock_response
     
     # Sample dataset description and micro_eda
     dataset_description = "This is a temporary dataset for testing."
@@ -39,20 +36,32 @@ def test_empty_response(mock_chat):
     }
     
     # Expect a ValueError to be raised for the empty response
-    with pytest.raises(ValueError, match="Empty LLM response received. Response metadata:"):
+    with pytest.raises(ValueError, match="Missing 'variables' key in the response."):
         understand_data(dataset_description, micro_eda)
 
-# Mock the Ollama chat method to simulate an invalid JSON response
-@patch('src.micro_eda_understanding.chat')
-def test_invalid_json_response(mock_chat):
+# Mock the variable_classification method to simulate an invalid JSON response
+@patch('src.chains.micro_eda_understanding.variable_classification')
+def test_invalid_json_response(mock_variable_classification):
     # Define a mock response with invalid JSON content
     mock_response = {
-        "message": {
-            "content": "{invalid json}",
-            "thinking": "LLM is processing..."
-        }
+        "variables": [
+            {
+                "name": "air_temperature",
+                "type": "numerical",
+                "subtype": "continuous",
+                "role": "feature",
+                "description": "Air temperature in Celsius."
+            },
+            {
+                "name": "process_temperature",
+                "type": "numerical",
+                "subtype": "discrete",
+                "role": "feature",
+                "description": "Process temperature in Kelvin."
+            }
+        ]
     }
-    mock_chat.return_value = mock_response
+    mock_variable_classification.return_value = mock_response
     
     # Sample dataset description and micro_eda
     dataset_description = "This is a temporary dataset for testing."
@@ -81,34 +90,29 @@ def test_invalid_json_response(mock_chat):
     with pytest.raises(ValueError, match="Invalid JSON response from LLM:"):
         understand_data(dataset_description, micro_eda)
 
-# Mock the Ollama chat method to simulate a valid JSON response
-@patch('src.micro_eda_understanding.chat')
-def test_valid_json_response(mock_chat):
+# Mock the variable_classification method to simulate a valid JSON response
+@patch('src.chains.micro_eda_understanding.variable_classification')
+def test_valid_json_response(mock_variable_classification):
     # Define a mock response with valid JSON content
     mock_response = {
-        "message": {
-            "content": json.dumps({
-                "variables": [
-                    {
-                        "name": "air_temperature",
-                        "type": "numerical",
-                        "subtype": "continuous",
-                        "role": "feature",
-                        "description": "Air temperature in Celsius."
-                    },
-                    {
-                        "name": "process_temperature",
-                        "type": "numerical",
-                        "subtype": "discrete",
-                        "role": "feature",
-                        "description": "Process temperature in Kelvin."
-                    }
-                ]
-            }),
-            "thinking": "LLM is processing..."
-        }
+        "variables": [
+            {
+                "name": "air_temperature",
+                "type": "numerical",
+                "subtype": "continuous",
+                "role": "feature",
+                "description": "Air temperature in Celsius."
+            },
+            {
+                "name": "process_temperature",
+                "type": "numerical",
+                "subtype": "discrete",
+                "role": "feature",
+                "description": "Process temperature in Kelvin."
+            }
+        ]
     }
-    mock_chat.return_value = mock_response
+    mock_variable_classification.return_value = mock_response
     
     # Sample dataset description and micro_eda
     dataset_description = "This is a temporary dataset for testing."
