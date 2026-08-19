@@ -3,7 +3,7 @@ from unittest.mock import patch
 from src.run_workflow import run_workflow
 import pandas as pd
 
-@patch('src.nodes.micro_eda_understanding_node.variable_classification')
+@patch('src.nodes.variable_classification_node.variable_classification')
 def test_real_workflow(mock_variable_classification):
     # Define a mock result for variable_classification
     mock_result = {

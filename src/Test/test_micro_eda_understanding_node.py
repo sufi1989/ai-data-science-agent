@@ -1,10 +1,10 @@
 import pytest
 from unittest.mock import patch
-from src.nodes.micro_eda_understanding_node import micro_eda_understanding_node
+from src.nodes.variable_classification_node import variable_classification_node
 from src.state import LangGraphState
 
-@patch('src.nodes.micro_eda_understanding_node.variable_classification')
-def test_micro_eda_understanding_node(mock_variable_classification):
+@patch('src.nodes.variable_classification_node.variable_classification')
+def test_variable_classification_node(mock_variable_classification):
     # Create a sample state for testing
     state: LangGraphState = {
         "dataset_description": "This is a temporary dataset for testing.",
@@ -34,8 +34,8 @@ def test_micro_eda_understanding_node(mock_variable_classification):
     mock_result = {"summary": "Mock summary", "insights": ["Insight 1", "Insight 2"]}
     mock_variable_classification.return_value = mock_result
     
-    # Run the micro_eda_understanding_node
-    updated_state = micro_eda_understanding_node(state)
+    # Run the variable_classification_node
+    updated_state = variable_classification_node(state)
     
     # Verify that dataset_description is read from state
     assert "dataset_description" in state
@@ -64,7 +64,7 @@ def test_missing_dataset_description():
     }
     
     with pytest.raises(ValueError, match="dataset_description is missing in the state."):
-        micro_eda_understanding_node(state)
+        variable_classification_node(state)
 
 def test_missing_micro_eda():
     # Create a sample state without micro_eda
@@ -73,4 +73,4 @@ def test_missing_micro_eda():
     }
     
     with pytest.raises(ValueError, match="micro_eda is missing in the state."):
-        micro_eda_understanding_node(state)
+        variable_classification_node(state)

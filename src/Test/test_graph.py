@@ -4,7 +4,7 @@ from src.graph import app
 from src.state import LangGraphState
 import pandas as pd
 
-@patch('src.nodes.micro_eda_understanding_node.variable_classification')
+@patch('src.nodes.variable_classification_node.variable_classification')
 def test_graph(mock_variable_classification, temp_csv_file):
     # Define a mock result for variable_classification
     mock_result = {"summary": "Mock summary", "insights": ["Insight 1", "Insight 2"]}
@@ -57,13 +57,13 @@ def test_graph(mock_variable_classification, temp_csv_file):
         assert "origin" in column_info
         assert column_info["origin"] == "original"
     
-    # Verify the Understanding Node received the correct inputs
+    # Verify the Classification Node received the correct inputs
     mock_variable_classification.assert_called_once_with(
         state["dataset_description"],
         final_state["micro_eda"]
     )
     
-    # Verify the mocked understanding result is exactly what reaches final_state["data_understanding"]
+    # Verify the mocked classification result is exactly what reaches final_state["data_understanding"]
     assert final_state["data_understanding"] == mock_result
 
 @pytest.fixture

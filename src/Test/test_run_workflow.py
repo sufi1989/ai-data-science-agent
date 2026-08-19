@@ -22,7 +22,7 @@ def temp_description_file(tmp_path):
         f.write(description_content)
     return str(file_path)
 
-@patch('src.nodes.micro_eda_understanding_node.variable_classification')
+@patch('src.nodes.variable_classification_node.variable_classification')
 def test_run_workflow(mock_variable_classification, temp_csv_file, temp_description_file):
     # Define a mock result for variable_classification
     mock_result = {"summary": "Mock summary", "insights": ["Insight 1", "Insight 2"]}
