@@ -1,10 +1,8 @@
 import pytest
 from unittest.mock import patch
-from src.state import LangGraphState
 from src.run_workflow import run_workflow
 import pandas as pd
 
-# Create a small temporary CSV for testing
 @pytest.fixture
 def temp_csv_file(tmp_path):
     csv_content = """air_temperature,process_temperature
@@ -16,7 +14,6 @@ def temp_csv_file(tmp_path):
         f.write(csv_content)
     return str(file_path)
 
-# Create a temporary TXT description file for testing
 @pytest.fixture
 def temp_description_file(tmp_path):
     description_content = "This is a temporary dataset for testing."
@@ -25,12 +22,11 @@ def temp_description_file(tmp_path):
         f.write(description_content)
     return str(file_path)
 
-# Mock the understand_data function where it is used in the node
-@patch('src.nodes.micro_eda_understanding_node.understand_data')
-def test_run_workflow(mock_understand_data, temp_csv_file, temp_description_file):
-    # Define a mock result for understand_data
+@patch('src.nodes.micro_eda_understanding_node.variable_classification')
+def test_run_workflow(mock_variable_classification, temp_csv_file, temp_description_file):
+    # Define a mock result for variable_classification
     mock_result = {"summary": "Mock summary", "insights": ["Insight 1", "Insight 2"]}
-    mock_understand_data.return_value = mock_result
+    mock_variable_classification.return_value = mock_result
     
     # Run the run_workflow function
     final_state = run_workflow(temp_csv_file, temp_description_file)
@@ -67,7 +63,7 @@ def test_run_workflow(mock_understand_data, temp_csv_file, temp_description_file
     assert final_state["data_understanding"] == mock_result
     
     # Verify the state handoff
-    mock_understand_data.assert_called_once_with(
+    mock_variable_classification.assert_called_once_with(
         final_state["dataset_description"],
         final_state["micro_eda"]
     )

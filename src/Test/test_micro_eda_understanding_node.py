@@ -1,11 +1,10 @@
 import pytest
 from unittest.mock import patch
-from src.state import LangGraphState
 from src.nodes.micro_eda_understanding_node import micro_eda_understanding_node
+from src.state import LangGraphState
 
-# Mock the understand_data function where it is used in the node
-@patch('src.nodes.micro_eda_understanding_node.understand_data')
-def test_micro_eda_understanding_node(mock_understand_data):
+@patch('src.nodes.micro_eda_understanding_node.variable_classification')
+def test_micro_eda_understanding_node(mock_variable_classification):
     # Create a sample state for testing
     state: LangGraphState = {
         "dataset_description": "This is a temporary dataset for testing.",
@@ -31,9 +30,9 @@ def test_micro_eda_understanding_node(mock_understand_data):
         }
     }
     
-    # Define a mock result for understand_data
+    # Define a mock result for variable_classification
     mock_result = {"summary": "Mock summary", "insights": ["Insight 1", "Insight 2"]}
-    mock_understand_data.return_value = mock_result
+    mock_variable_classification.return_value = mock_result
     
     # Run the micro_eda_understanding_node
     updated_state = micro_eda_understanding_node(state)
@@ -45,8 +44,8 @@ def test_micro_eda_understanding_node(mock_understand_data):
     # Verify that micro_eda is read from state
     assert "micro_eda" in state
     
-    # Verify that understand_data() is called with both values
-    mock_understand_data.assert_called_once_with(state["dataset_description"], state["micro_eda"])
+    # Verify that variable_classification() is called with both values
+    mock_variable_classification.assert_called_once_with(state["dataset_description"], state["micro_eda"])
     
     # Verify that data_understanding is returned
     assert "data_understanding" in updated_state

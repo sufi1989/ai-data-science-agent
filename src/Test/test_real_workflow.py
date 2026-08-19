@@ -3,15 +3,14 @@ from unittest.mock import patch
 from src.run_workflow import run_workflow
 import pandas as pd
 
-# Mock the understand_data function where it is used in the node
-@patch('src.nodes.micro_eda_understanding_node.understand_data')
-def test_real_workflow(mock_understand_data):
-    # Define a mock result for understand_data
+@patch('src.nodes.micro_eda_understanding_node.variable_classification')
+def test_real_workflow(mock_variable_classification):
+    # Define a mock result for variable_classification
     mock_result = {
         "summary": "Mock summary",
         "insights": ["Insight 1", "Insight 2"]
     }
-    mock_understand_data.return_value = mock_result
+    mock_variable_classification.return_value = mock_result
     
     # Call the run_workflow function with real dataset and description files
     final_state = run_workflow(
@@ -57,7 +56,7 @@ def test_real_workflow(mock_understand_data):
     assert final_state["data_understanding"] == mock_result
     
     # Verify the state handoff
-    mock_understand_data.assert_called_once_with(
+    mock_variable_classification.assert_called_once_with(
         final_state["dataset_description"],
         final_state["micro_eda"]
     )

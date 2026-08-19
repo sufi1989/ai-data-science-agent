@@ -1,27 +1,14 @@
 import pytest
 from unittest.mock import patch
-from src.state import LangGraphState
 from src.graph import app
+from src.state import LangGraphState
 import pandas as pd
 
-# Create a small temporary CSV for testing
-@pytest.fixture
-def temp_csv_file(tmp_path):
-    csv_content = """air_temperature,process_temperature
-20.5,180
-21.0,190
-22.3,200"""
-    file_path = tmp_path / "temp.csv"
-    with open(file_path, 'w') as f:
-        f.write(csv_content)
-    return str(file_path)
-
-# Mock the understand_data function where it is used in the node
-@patch('src.nodes.micro_eda_understanding_node.understand_data')
-def test_graph(mock_understand_data, temp_csv_file):
-    # Define a mock result for understand_data
+@patch('src.nodes.micro_eda_understanding_node.variable_classification')
+def test_graph(mock_variable_classification, temp_csv_file):
+    # Define a mock result for variable_classification
     mock_result = {"summary": "Mock summary", "insights": ["Insight 1", "Insight 2"]}
-    mock_understand_data.return_value = mock_result
+    mock_variable_classification.return_value = mock_result
     
     # Initialize state with file_path and dataset_description
     state: LangGraphState = {
@@ -70,11 +57,22 @@ def test_graph(mock_understand_data, temp_csv_file):
         assert "origin" in column_info
         assert column_info["origin"] == "original"
     
-    # Verify that the Understanding Node received the correct inputs
-    mock_understand_data.assert_called_once_with(
+    # Verify the Understanding Node received the correct inputs
+    mock_variable_classification.assert_called_once_with(
         state["dataset_description"],
         final_state["micro_eda"]
     )
     
     # Verify the mocked understanding result is exactly what reaches final_state["data_understanding"]
     assert final_state["data_understanding"] == mock_result
+
+@pytest.fixture
+def temp_csv_file(tmp_path):
+    csv_content = """air_temperature,process_temperature
+20.5,180
+21.0,190
+22.3,200"""
+    file_path = tmp_path / "temp.csv"
+    with open(file_path, 'w') as f:
+        f.write(csv_content)
+    return str(file_path)
