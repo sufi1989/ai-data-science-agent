@@ -1,6 +1,6 @@
 from typing import Dict, Any
 from src.state import LangGraphState
-from src.micro_eda_understanding import understand_data
+from src.chains.micro_eda_understanding.variable_classification import variable_classification
 
 def micro_eda_understanding_node(state: LangGraphState) -> Dict[str, Any]:
     # Read dataset_description and micro_eda from state
@@ -13,8 +13,8 @@ def micro_eda_understanding_node(state: LangGraphState) -> Dict[str, Any]:
     if not micro_eda:
         raise ValueError("micro_eda is missing in the state.")
     
-    # Pass both into the existing understand_data() function
-    result = understand_data(dataset_description, micro_eda)
+    # Call variable_classification directly
+    result = variable_classification(dataset_description, micro_eda)
     
     # Return only the state update: data_understanding
     return {
