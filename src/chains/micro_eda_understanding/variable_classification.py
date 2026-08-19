@@ -61,8 +61,24 @@ def variable_classification(dataset_description: str, micro_eda: dict) -> dict:
     response = chain.invoke({"dataset_description": dataset_description, "micro_eda": micro_eda_str})
     
     try:
-        # Parse the JSON response from the content of the AIMessage
-        result = json.loads(response.content)
+        # LLMs may return valid JSON wrapped in Markdown code fences (e.g., ```json ... ```)
+        # We must clean the response content before parsing to extract only the JSON portion.
+        content = response.content
+        
+        # Remove leading/trailing whitespace
+        content = content.strip()
+        
+        # Remove opening and closing markdown code fences if present
+        if content.startswith("```json"):
+            content = content[7:]  # Skip "```json"
+        elif content.startswith("```"):
+            content = content[3:]  # Skip "```"
+        
+        if content.endswith("```"):
+            content = content[:-3]  # Remove closing "```"
+        
+        # Parse the cleaned JSON response
+        result = json.loads(content)
         
         # Validate the JSON structure
         assert "variables" in result, "Missing 'variables' key in the response."
