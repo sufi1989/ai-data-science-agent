@@ -1,9 +1,14 @@
 import json
+import os
+from dotenv import load_dotenv
 import pandas as pd
 from typing import Dict, Any
 from src.state import LangGraphState
 from src.graph import app
 import sys
+
+# Load environment variables from .env file before invoking the graph
+load_dotenv()
 
 def run_workflow(file_path: str, description_path: str) -> Dict[str, Any]:
     # Read the dataset description from the text file
